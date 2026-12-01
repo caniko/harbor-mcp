@@ -6,9 +6,9 @@
 
 <!-- simit:badges:end -->
 
-Plans semver-correct version bumps across many repositories and applies
-them in dependency order. It handles Cargo packages and Python (PEP 621)
-projects, and runs as an MCP server for agents or as a CLI.
+Plans semver-correct version bumps for Cargo packages and Python (PEP 621)
+projects across repositories, then applies them in dependency order. Use it as
+an MCP server for agents or as a CLI.
 
 ```sh
 harbor-mcp plan --repo ../core --repo ../app        # read-only plan
@@ -21,44 +21,41 @@ harbor-mcp mcp                                       # stdio MCP server
 
 ## What it decides
 
-For every package it finds:
+For each package:
 
-1. **Baseline.** The last release is a tag naming the current version
+1. **Baseline.** Use a release tag naming the current version
    (`name/vX`, `name-vX`, `name@X`, or `vX`/`X` for a repository's root
-   or only package). Without one, it is the newest commit that changed the
-   version. A package whose version never changed is unreleased, and its
-   first release keeps the declared version. `--base REV` (MCP `base`) plans
-   from an explicit revision — the previous release commit or tag, which must
-   be an ancestor of `HEAD` — instead, which keeps a plan meaningful once the
-   bump commit exists.
+   or only package). Without a matching release tag, use the newest commit
+   that changed the version. If the version never changed, the package is
+   unreleased; its first release keeps the declared version. Use `--base REV`
+   (MCP `base`) to plan from the previous release commit or tag, even after
+   the bump commit. That revision must be an ancestor of `HEAD`.
 2. **Change level** since the baseline is the strongest signal from:
    - Conventional Commits on the package's paths: `!` or `BREAKING CHANGE`
      is major, `feat` minor, `docs`/`test`/`ci`/`style` nothing, and any
-     other commit a patch. Unreleased dependencies in the same repository ship
-     inside their dependents, so their paths count too.
+     other commit a patch. Paths of unreleased dependencies in the same
+     repository count too: those dependencies ship inside their dependents.
    - API comparison against the baseline: `cargo semver-checks` for Cargo
-     libraries, `griffe check` for Python packages. Both run only for
-     packages that publish and changed.
-     Skipping API checks (`--no-api-checks`, MCP `apiChecks: false`) refuses to
-     plan publishable units with a public API, since commit markers alone can
-     miss a removed public item; a package configured `api_check = false` makes
-     that choice explicitly and is exempt. `--allow-unchecked-publishable` (MCP
-     `allowUncheckedPublishable: true`) plans them anyway, marking entries
-     `api_checked: false` and a `api not checked (<reason>)` line in the text
-     plan.
+     libraries, `griffe check` for Python packages. Both run only for changed
+     packages that publish. Commit markers can miss removed public items, so
+     `--no-api-checks` (MCP `apiChecks: false`) refuses to plan publishable
+     units with a public API unless the package explicitly sets
+     `api_check = false`. `--allow-unchecked-publishable` (MCP
+     `allowUncheckedPublishable: true`) permits those plans, marking entries
+     `api_checked: false` and adding an `api not checked (<reason>)` line to
+     the text plan.
 3. **Release units.** Packages that share a version source (Cargo
    `version.workspace = true`) or `follow` another package move together at
    the strongest member's level.
 4. **Propagation.** A released package that depends on a bumped unit gets at
    least a patch, repeated until nothing changes. Dev dependencies and
    dependency groups don't propagate.
-5. **Version arithmetic**, with Cargo's pre-1.0 rules: in `0.y.z` a breaking
-   change moves `y` and anything else moves `z`; in `0.0.z` every change
-   moves `z`; a prerelease is promoted to its release.
+5. **Version arithmetic.** Under Cargo's pre-1.0 rules, a breaking change
+   bumps `y` in `0.y.z`; other changes bump `z`. In `0.0.z`, every change
+   bumps `z`. A prerelease advances to its release version.
 6. **Requirements and anchors.** A dependent whose requirement excludes the
    new version gets a rewrite (Cargo) or a manual item (PEP 508). Anchor
-   files such as `CITATION.cff` follow their package, and drift is
-   reported.
+   files such as `CITATION.cff` follow their package; drift is reported.
 
 The plan lists packages dependencies-first and names the steps other tools
 own.
@@ -78,10 +75,11 @@ own.
 - `maturin`: explicit `python-source` and `module-name`, without
   `python-packages`.
 
-Other layouts and backends, including Flit, are `api_unknown`; declarations
+Other layouts and backends, including Flit, are `api_unknown`. Declarations
 never fall back to the name heuristic. An unknown layout at either revision
-is not checked. Planning with API checks disabled refuses publishable packages
-unless `--allow-unchecked-publishable` is supplied.
+prevents API comparison. With API checks disabled, planning refuses publishable
+packages unless you supply `--allow-unchecked-publishable` (see the per-package
+exemption above).
 
 ## What it owns and what it delegates
 
