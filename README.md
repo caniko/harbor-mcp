@@ -24,17 +24,20 @@ harbor-mcp mcp                                       # stdio MCP server
 For each package:
 
 1. **Baseline.** Use a release tag naming the current version
-   (`name/vX`, `name-vX`, `name@X`, or `vX`/`X` for a repository's root
-   or only package). Without a matching release tag, use the newest commit
-   that changed the version. If the version never changed, the package is
-   unreleased; its first release keeps the declared version. Use `--base REV`
-   (MCP `base`) to plan from the previous release commit or tag, even after
-   the bump commit. That revision must be an ancestor of `HEAD`.
+   (`name/vX`, `name-vX`, or `name@X`; bare `vX` or `X` also works for a
+   root package or when the repository has one version source). Without a
+   matching tag, use the newest version change. If the version never changed,
+   an initial version is unreleased and its first release keeps that version;
+   a package imported at a later version uses its introduction as the baseline.
+   For released packages, `--base REV` (MCP `base`) overrides the comparison
+   point with any ancestor of `HEAD`, typically the previous release commit or tag.
 2. **Change level** since the baseline is the strongest signal from:
    - Conventional Commits on the package's paths: `!` or `BREAKING CHANGE`
      is major, `feat` minor, `docs`/`test`/`ci`/`style` nothing, and any
      other commit a patch. Paths of unreleased dependencies in the same
      repository count too: those dependencies ship inside their dependents.
+   - Changelog `[Unreleased]` entries: `Removed` or a `BREAKING` note is major,
+     `Added`/`Changed`/`Deprecated` minor, and other entries a patch.
    - API comparison against the baseline: `cargo semver-checks` for Cargo
      libraries, `griffe check` for Python packages. Both run only for changed
      packages that publish. Commit markers can miss removed public items, so
