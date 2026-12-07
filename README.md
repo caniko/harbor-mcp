@@ -31,12 +31,15 @@ For each package:
    a package imported at a later version uses its introduction as the baseline.
    For released packages, `--base REV` (MCP `base`) overrides the comparison
    point with any ancestor of `HEAD`, typically the previous release commit or tag.
-2. **Change level** since the baseline is the strongest signal from:
-   - Conventional Commits on the package's paths: `!` or `BREAKING CHANGE`
-     is major, `feat` minor, `docs`/`test`/`ci`/`style` nothing, and any
-     other commit a patch. Paths of unreleased dependencies in the same
-     repository count too: those dependencies ship inside their dependents.
-   - Changelog `[Unreleased]` entries: `Removed` or a `BREAKING` note is major,
+2. **Change level.** For packages with a baseline, the level is the strongest
+   signal from:
+   - Conventional Commits since the baseline on the package's paths: `!` or
+     `BREAKING CHANGE` is major, `feat` minor, `docs`/`test`/`ci`/`style`
+     nothing, and any other commit a patch. Paths of unreleased dependencies in
+     the same repository count too: those dependencies ship inside their
+     dependents.
+   - Changelog `[Unreleased]` entries read at `HEAD` (not diffed against the
+     baseline): `Removed` or a `BREAKING` note is major,
      `Added`/`Changed`/`Deprecated` minor, and other entries a patch.
    - API comparison against the baseline: `cargo semver-checks` for Cargo
      libraries, `griffe check` for Python packages. Both run only for changed
@@ -81,8 +84,9 @@ own.
 Other layouts and backends, including Flit, are `api_unknown`. Declarations
 never fall back to the name heuristic. An unknown layout at either revision
 prevents API comparison. With API checks disabled, planning refuses publishable
-packages unless you supply `--allow-unchecked-publishable` (see the per-package
-exemption above).
+packages with a detected API target (now or at the baseline) or an unknown API
+layout unless you supply `--allow-unchecked-publishable` (or set the
+per-package `api_check = false` exemption above).
 
 ## What it owns and what it delegates
 
